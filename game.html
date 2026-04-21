@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html>
+<body>
+
+<canvas id="gameCanvas" width="400" height="600"></canvas>
+
+<script>
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+
+// player
+let player = {
+  x: 180,
+  y: 550,
+  width: 40,
+  height: 40,
+  speed: 5
+};
+
+// controls
+let keys = {};
+
+// game data
+let blocks = [];
+let frame = 0;
+let gameOver = false;
+let score = 0;
+let speedIncrease = 0;
+
+// keyboard input
+document.addEventListener("keydown", (e) => {
+  keys[e.key] = true;
+
+  // restart game
+  if (gameOver && e.key === "r") {
+    resetGame();
+  }
+});
+
+document.addEventListener("keyup", (e) => {
+  keys[e.key] = false;
+});
+
+// spawn blocks
+function spawnBlock() {
+  blocks.push({
+    x: Math.random() * (canvas.width - 40),
+    y: 0,
+    width: 40,
+    height: 40,
+    speed: 3 + speedIncrease
+  });
+}
+
+// collision check
+function isColliding(a, b) {
+  return (
+    a.x < b.x + b.width &&
+    a.x + a.width > b.x &&
+    a.y < b.y + b.height &&
+    a.y + a.height > b.y
+  );
+}
+
+// reset game
+function resetGame() {
+  player.x = 180;
+  blocks = [];
+  frame = 0;
+  score = 0;
+  speedIncrease = 0;
+  gameOver = false;
+}
+
+// update
+function update() {
+  if (gameOver) return;
+
+  // movement
+  if (keys["ArrowLeft"]) player.x -= player.speed;
+  if (keys["ArrowRight"]) player.x += player.speed;
+
+  // move blocks
+  for (let i = 0; i < blocks.length; i++) {
+    blocks[i].y += blocks[i].speed;
+
+    if (isColliding(player, blocks[i])) {
+      gameOver = true;
+    }
+  }
+
+  // score increases over time
+  score++;
+
+  // increase difficulty
+  if (score % 300 === 0) {
+    speedIncrease += 0.5;
+  }
+}
+
+// draw
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // player
+  ctx.fillStyle = "blue";
+  ctx.fillRect(player.x, player.y, player.width, player.height);
+
+  // blocks
+  ctx.fillStyle = "red";
+  for (let i = 0; i < blocks.length; i++) {
+    ctx.fillRect(blocks[i].x, blocks[i].y, blocks[i].width, blocks[i].height);
+  }
+
+  // score
+  ctx.fillStyle = "black";
+  ctx.font = "20px Arial";
+  ctx.fillText("Score: " + score, 10, 25);
+
+  // game over
+  if (gameOver) {
+    ctx.font = "30px Arial";
+    ctx.fillText("GAME OVER", 110, 280);
+    ctx.font = "20px Arial";
+    ctx.fillText("Press R to Restart", 100, 320);
+  }
+}
+
+// loop
+function gameLoop() {
+  update();
+  draw();
+
+  if (!gameOver) {
+    frame++;
+    if (frame % 60 === 0) {
+      spawnBlock();
+    }
+  }
+
+  requestAnimationFrame(gameLoop);
+}
+
+gameLoop();
+</script>
+
+</body>
+</html>
